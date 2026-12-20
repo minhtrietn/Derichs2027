@@ -15,7 +15,7 @@ from app.ws_manager import ws_manager
 
 
 def _prepare_inference_device() -> tuple[Any, Any]:
-    """Configure CUDA 11.8 DLL paths and return (torch_module, device) for YOLO inference."""
+    """Configure CUDA 12.6 DLL paths and return (torch_module, device) for YOLO inference."""
     configure_cuda_environment()
     import torch
 

@@ -22,10 +22,10 @@ PRETRAINED_DIR = DATA_ROOT / "pretrained"
 # Target runtime profile
 TARGET_PYTHON_VERSION = "3.11.6"
 TARGET_CUDA_VERSION = "12.6"
-PYTORCH_CU126_PACKAGES = "torch==2.8.0 torchvision==0.23.0 torchaudio==2.8.0"
+PYTORCH_CU126_PACKAGES = "torch==2.8.0+cu126 torchvision==0.23.0+cu126 torchaudio==2.8.0+cu126"
 PYTORCH_CU126_INDEX_URL = "https://download.pytorch.org/whl/cu126"
 
-# Backward-compatible aliases (tránh lỗi nếu module khác còn import tên cũ)
+# Backward-compatibility aliases
 PYTORCH_CU118_PACKAGES = PYTORCH_CU126_PACKAGES
 PYTORCH_CU118_INDEX_URL = PYTORCH_CU126_INDEX_URL
 
@@ -60,6 +60,7 @@ def build_cu126_install_command(python_executable: str | None = None) -> str:
     )
 
 
+# Backward-compatibility alias
 build_cu118_install_command = build_cu126_install_command
 
 
@@ -123,7 +124,7 @@ def _detect_cuda_toolkit() -> tuple[Path | None, str | None]:
 
 
 def configure_cuda_environment() -> dict[str, Any]:
-    """Prepare Windows/Linux DLL paths and allocator settings for Python 3.11.6 + CUDA 11.8."""
+    """Prepare Windows/Linux DLL paths and allocator settings for Python 3.11.6 + CUDA 12.6."""
     global _CUDA_ENV_INFO
     if _CUDA_ENV_INFO is not None:
         return dict(_CUDA_ENV_INFO)
@@ -183,7 +184,7 @@ def configure_cuda_environment() -> dict[str, Any]:
             if ld_entries:
                 os.environ["LD_LIBRARY_PATH"] = os.pathsep.join(ld_entries)
 
-    # CUDA 11.8 compatible allocator setting (works cleanly on both Windows and Linux)
+    # CUDA 12.6 compatible allocator setting (works cleanly on both Windows and Linux)
     os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "max_split_size_mb:128")
 
     _CUDA_ENV_INFO = {
@@ -196,7 +197,7 @@ def configure_cuda_environment() -> dict[str, Any]:
 
 
 def ensure_directories() -> None:
-    """Create workspace data directories, configure CUDA 11.8 DLL paths, and set safe Ultralytics config path."""
+    """Create workspace data directories, configure CUDA 12.6 DLL paths, and set safe Ultralytics config path."""
     configure_cuda_environment()
     for d in (DATA_ROOT, PROJECTS_DIR, RUNS_DIR, EXPORTS_DIR, PRETRAINED_DIR):
         d.mkdir(parents=True, exist_ok=True)

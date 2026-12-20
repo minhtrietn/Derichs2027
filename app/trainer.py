@@ -20,7 +20,7 @@ from app.config import (
     PRETRAINED_DIR,
     RUNS_DIR,
     TRAINING_PRESETS,
-    build_cu118_install_command,
+    build_cu126_install_command,
     configure_cuda_environment,
     ensure_directories,
 )
@@ -39,7 +39,7 @@ def _safe_float(val: Any, default: float = 0.0) -> float:
 
 
 def _resolve_device(torch_mod: Any, req_device: str = "auto") -> tuple[Any, bool]:
-    """Resolve training/inference device cleanly for CUDA 11.8 or CPU fallback."""
+    """Resolve training/inference device cleanly for CUDA 12.6 or CPU fallback."""
     cuda_ok = bool(torch_mod.cuda.is_available())
     req = str(req_device or "auto").strip().lower()
     if req == "cpu":
@@ -53,7 +53,7 @@ def _resolve_device(torch_mod: Any, req_device: str = "auto") -> tuple[Any, bool
 
 
 def _configure_tf32(torch_mod: Any, allow_tf32: bool) -> bool:
-    """Safely configure TF32 on NVIDIA Ampere/Ada+ GPUs (compute capability >= 8.0) under CUDA 11.8."""
+    """Safely configure TF32 on NVIDIA Ampere/Ada+ GPUs (compute capability >= 8.0) under CUDA 12.6."""
     if not torch_mod.cuda.is_available():
         return False
     try:
@@ -276,13 +276,13 @@ class TrainingEngine:
             )
             ws_manager.broadcast_sync("train_status", self.get_state())
 
-            # 2. Hardware & TF32 setup (CUDA 11.8 + NVIDIA Ampere/Ada+ safe)
+            # 2. Hardware & TF32 setup (CUDA 12.6 + NVIDIA Ampere/Ada+ safe)
             req_device = str(params.get("device", "auto")).lower()
             device, cuda_ok = _resolve_device(torch, req_device)
             if req_device != "cpu" and not cuda_ok:
                 ws_manager.log_sync(
                     "⚠️ PyTorch hiện chưa bật CUDA nên tự động chuyển sang CPU. "
-                    f"Cài PyTorch CUDA 11.8 bằng lệnh: {build_cu118_install_command()}",
+                    f"Cài PyTorch CUDA 12.6 bằng lệnh: {build_cu126_install_command()}",
                     level="warning",
                     source="trainer",
                 )

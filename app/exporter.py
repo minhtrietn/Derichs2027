@@ -20,18 +20,18 @@ from app.ws_manager import ws_manager
 FORMAT_MAP = {item["id"]: item for item in EXPORT_FORMATS}
 
 INSTALL_HINTS: dict[str, str] = {
-    "onnx": "pip install onnx onnxslim onnxruntime (hoặc onnxruntime-gpu==1.18.1 cho CUDA 11.8)",
-    "litert": "pip install ai-edge-litert tensorflow onnx2tf sng4onnx onnx_graphsurgeon",
+    "onnx": "pip install onnx>=1.16.0 onnxslim>=0.1.34 onnxruntime>=1.19.0 (hoặc onnxruntime-gpu cho CUDA 12.6 / onnxruntime-directml trên Windows)",
+    "litert": "pip install ai-edge-litert litert-torch rồi chạy: pip install torchao==0.12.0 --no-deps (yêu cầu PyTorch 2.8.0+cu126 để tránh xung đột ExportGraphSignature/torchao)",
     "ncnn": "pip install ncnn pnnx",
     "openvino": "pip install openvino",
-    "engine": "Cài PyTorch CUDA 11.8 (torch==2.7.1+cu118) + tensorrt tương thích CUDA 11.8 trên máy có GPU NVIDIA",
+    "engine": "Cài PyTorch CUDA 12.6 (torch==2.8.0+cu126) + tensorrt tương thích CUDA 12.6 trên máy có GPU NVIDIA",
     "saved_model": "pip install tensorflow onnx2tf",
     "pb": "pip install tensorflow onnx2tf",
     "coreml": "pip install coremltools (khuyên chạy trên macOS)",
     "mnn": "pip install MNN",
 }
 
-TF32_INFER_SCRIPT = '''"""DERICH YOLO Studio — NVIDIA TensorFloat-32 (TF32) Accelerated Inference Script (Python 3.11.6 + CUDA 11.8)."""
+TF32_INFER_SCRIPT = '''"""DERICH YOLO Studio — NVIDIA TensorFloat-32 (TF32) Accelerated Inference Script (Python 3.11.6 + CUDA 12.6)."""
 import sys
 import torch
 from ultralytics import YOLO
@@ -181,7 +181,7 @@ class ModelExporter:
                 {
                     "format": "pytorch_tf32",
                     "precision": "TF32 (TensorFloat-32)",
-                    "target_runtime": "Python 3.11.6 + CUDA 11.8 (PyTorch 2.7.1+cu118)",
+                    "target_runtime": "Python 3.11.6 + CUDA 12.6 (PyTorch 2.8.0+cu126)",
                     "imgsz": imgsz,
                     "names": model.names,
                     "created_at": datetime.now(timezone.utc).isoformat(),
@@ -202,9 +202,9 @@ class ModelExporter:
         # 3. Hardware guard for TensorRT engine
         if fmt_id == "engine" and not cuda_ok:
             raise RuntimeError(
-                "Xuất TensorRT (.engine) yêu cầu PyTorch CUDA 11.8 (torch==2.7.1+cu118) + GPU NVIDIA (hiện PyTorch đang ở chế độ CPU). "
+                "Xuất TensorRT (.engine) yêu cầu PyTorch CUDA 12.6 (torch==2.8.0+cu126) + GPU NVIDIA (hiện PyTorch đang ở chế độ CPU). "
                 "Giải pháp ngay: hãy xuất ONNX (.onnx) rồi chuyển sang .engine trên máy/Jetson có TensorRT, "
-                "hoặc cài PyTorch bản CUDA 11.8 cho GPU NVIDIA."
+                "hoặc cài PyTorch bản CUDA 12.6 cho GPU NVIDIA."
             )
 
         # Enable TF32 during export if requested on CUDA Ampere/Ada+

@@ -1,0 +1,26 @@
+# Python & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+.venv_*/
+venv/
+.ruff_cache/
+
+# Runtime data, datasets & model weights
+studio_data/
+*.pt
+*.onnx
+*.tflite
+*.engine
+square detection.v1i.yolov8/
+
+# IDE & local tooling
+.idea/
+.vscode/
+.agents/
+.specify/
+*.Zone.Identifier
+
+# Separate Android project / build artifacts
+DERICH_2027_APK/

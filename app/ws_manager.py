@@ -66,7 +66,7 @@ def collect_system_telemetry(torch_info: dict[str, Any] | None = None) -> dict[s
         "torch_cuda_version": info.get("torch_cuda_version"),
         "torch_cuda_available": info.get("cuda_available", False),
         "cuda_toolkit_version": info.get("cuda_toolkit_version"),
-        "target_cuda": info.get("target_cuda", "11.8"),
+        "target_cuda": info.get("target_cuda", "12.6"),
         "cuda_version_mismatch": bool(info.get("cuda_version_mismatch", False)),
         "cuda_install_cmd": info.get("cuda_install_cmd", ""),
         "setup_cmd": info.get("setup_cmd", ""),

@@ -249,7 +249,7 @@ function renderTelemetry(t) {
     pill.textContent = "⚠️ GPU RTX (PyTorch CPU)";
     pill.classList.remove("hidden");
   } else if (t.cuda_version_mismatch) {
-    pill.textContent = `ℹ️ PyTorch CUDA ${t.torch_cuda_version} (Đích ${t.target_cuda || "11.8"})`;
+    pill.textContent = `ℹ️ PyTorch CUDA ${t.torch_cuda_version} (Đích ${t.target_cuda || "12.6"})`;
     pill.classList.remove("hidden");
   } else {
     pill.classList.add("hidden");
@@ -1975,26 +1975,26 @@ function bindStaticEvents() {
     };
   };
 
-  // CUDA 11.8 advisory modal
+  // CUDA 12.6 advisory modal
   $("cudaAdvisoryPill").onclick = () => {
     const t = state.telemetry || {};
     const isLinux = (t.os_type || "").toLowerCase() === "linux";
     const setupCmd = t.setup_cmd || (isLinux ? "python3 run.py --setup" : "python run.py --setup");
     const cmd =
       t.cuda_install_cmd ||
-      `${isLinux ? "python3" : "python"} -m pip install --upgrade --force-reinstall torch==2.7.1 torchvision==0.22.1 torchaudio==2.7.1 --index-url https://download.pytorch.org/whl/cu118`;
-    const helperScript = isLinux ? "./start_app.sh --setup" : "setup_env_cu118.bat";
+      `${isLinux ? "python3" : "python"} -m pip install --upgrade --force-reinstall torch==2.8.0+cu126 torchvision==0.23.0+cu126 torchaudio==2.8.0+cu126 --index-url https://download.pytorch.org/whl/cu126`;
+    const helperScript = isLinux ? "./start_app.sh --setup" : "setup_env_cu126.bat";
     const statusLine = t.cuda_advisory
       ? `Hệ thống (${escapeHtml(t.os || "OS")}) phát hiện GPU <strong>NVIDIA</strong> nhưng PyTorch hiện tại (<code>${escapeHtml(t.torch_version || "unknown")}</code>) trong Python <code>${escapeHtml(t.python || "3.11.6")}</code> chưa bật CUDA.`
-      : `Môi trường (${escapeHtml(t.os || "OS")}) hiện đang dùng Python <code>${escapeHtml(t.python || "3.11.6")}</code>, PyTorch <code>${escapeHtml(t.torch_version || "unknown")}</code> (CUDA <code>${escapeHtml(t.torch_cuda_version || "N/A")}</code>), trong khi cấu hình đích của dự án là <strong>Python 3.11.6 + CUDA 11.8</strong>.`;
+      : `Môi trường (${escapeHtml(t.os || "OS")}) hiện đang dùng Python <code>${escapeHtml(t.python || "3.11.6")}</code>, PyTorch <code>${escapeHtml(t.torch_version || "unknown")}</code> (CUDA <code>${escapeHtml(t.torch_cuda_version || "N/A")}</code>), trong khi cấu hình đích của dự án là <strong>Python 3.11.6 + CUDA 12.6</strong>.`;
     openModal(
-      "⚡ Cấu hình GPU NVIDIA (Python 3.11.6 + CUDA 11.8 / TF32)",
+      "⚡ Cấu hình GPU NVIDIA (Python 3.11.6 + CUDA 12.6 / TF32)",
       `<p>${statusLine}</p>
        <p class="mt-8">Cách nhanh nhất (tự nhận diện Windows / Linux): chạy lệnh sau hoặc <code>${escapeHtml(helperScript)}</code>:</p>
        <pre class="code-block mt-8">${escapeHtml(setupCmd)}</pre>
-       <p class="mt-8">Hoặc cài trực tiếp PyTorch 2.7.1 + CUDA 11.8 bằng pip:</p>
+       <p class="mt-8">Hoặc cài trực tiếp PyTorch 2.8.0 + CUDA 12.6 bằng pip:</p>
        <pre class="code-block mt-8">${escapeHtml(cmd)}</pre>
-       <p class="muted-text mt-8">Sau khi cài xong, khởi động lại app — thanh trạng thái sẽ tự nhận GPU CUDA 11.8 &amp; bật TF32!</p>`
+       <p class="muted-text mt-8">Sau khi cài xong, khởi động lại app — thanh trạng thái sẽ tự nhận GPU CUDA 12.6 &amp; bật TF32!</p>`
     );
   };
 

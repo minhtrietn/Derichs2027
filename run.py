@@ -4,7 +4,7 @@
 Automatically detects Windows, Linux, or macOS:
 - Selects or creates an OS-compatible virtualenv (.venv, or .venv_linux/.venv_win/.venv_macos
   when the same folder is shared across operating systems).
-- Detects NVIDIA GPU & local CUDA Toolkit (preferring CUDA 11.8) and configures PATH / LD_LIBRARY_PATH
+- Detects NVIDIA GPU & local CUDA Toolkit (preferring CUDA 12.6) and configures PATH / LD_LIBRARY_PATH
   before launching the server.
 - Installs missing dependencies automatically (or on demand with --setup).
 - Starts main.py cleanly on both Windows and Linux (including headless Linux servers).
@@ -21,6 +21,7 @@ from __future__ import annotations
 import argparse
 import os
 import platform
+import re
 import shutil
 import subprocess
 import sys
@@ -29,9 +30,11 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent
 REQUIREMENTS_FILE = BASE_DIR / "requirements.txt"
 MAIN_SCRIPT = BASE_DIR / "main.py"
-PYTORCH_CU118_INDEX = "https://download.pytorch.org/whl/cu118"
-PYTORCH_CU118_PKGS = ["torch==2.7.1", "torchvision==0.22.1", "torchaudio==2.7.1"]
+PYTORCH_CU126_INDEX = "https://download.pytorch.org/whl/cu126"
+PYTORCH_CU126_PKGS = ["torch==2.8.0+cu126", "torchvision==0.23.0+cu126", "torchaudio==2.8.0+cu126"]
 PYTORCH_CPU_INDEX = "https://download.pytorch.org/whl/cpu"
+PYTORCH_CPU_PKGS = ["torch==2.8.0", "torchvision==0.23.0", "torchaudio==2.8.0"]
+TORCHAO_PIN = "torchao==0.12.0"
 
 
 def detect_os() -> str:
@@ -131,18 +134,18 @@ def detect_nvidia_gpu() -> str | None:
 def detect_cuda_root(os_type: str) -> Path | None:
     candidates: list[Path] = []
     if os_type == "windows":
-        for k in ("CUDA_PATH_V11_8", "CUDA_PATH"):
+        for k in ("CUDA_PATH_V12_6", "CUDA_PATH"):
             v = os.environ.get(k)
             if v:
                 candidates.append(Path(v))
         base = Path(r"C:\Program Files\NVIDIA GPU Computing Toolkit\CUDA")
-        candidates.append(base / "v11.8")
+        candidates.append(base / "v12.6")
         if base.is_dir():
             for child in sorted(base.iterdir(), reverse=True):
                 if child.is_dir():
                     candidates.append(child)
     else:
-        candidates.append(Path("/usr/local/cuda-11.8"))
+        candidates.append(Path("/usr/local/cuda-12.6"))
         for k in ("CUDA_HOME", "CUDA_PATH"):
             v = os.environ.get(k)
             if v:
@@ -216,7 +219,7 @@ def has_core_deps(python_cmd: list[str], env: dict[str, str]) -> bool:
 
 
 def _filtered_requirements() -> list[str]:
-    """Read requirements.txt excluding torch/torchvision/torchaudio and index flags (installed explicitly)."""
+    """Read requirements.txt excluding torch/torchvision/torchaudio/torchao and index flags (installed explicitly)."""
     pkgs: list[str] = []
     if not REQUIREMENTS_FILE.exists():
         return pkgs
@@ -224,8 +227,12 @@ def _filtered_requirements() -> list[str]:
         line = raw.strip()
         if not line or line.startswith("#") or line.startswith("--"):
             continue
+        if " #" in line:
+            line = line.split(" #", 1)[0].strip()
+        if not line:
+            continue
         low = line.lower()
-        if low.startswith(("torch==", "torchvision==", "torchaudio==", "torch>", "torch<")):
+        if re.match(r"^(torch|torchvision|torchaudio|torchao)(?:$|[\s=<>!~;\[])", low):
             continue
         pkgs.append(line)
     return pkgs
@@ -248,7 +255,7 @@ def run_setup(
     os_type: str,
     use_system: bool,
     force_cpu: bool,
-    force_cu118: bool,
+    force_cu126: bool,
     env: dict[str, str],
 ) -> list[str]:
     """Create/reuse OS venv and install PyTorch + project requirements."""
@@ -299,17 +306,17 @@ def run_setup(
         target_py = [str(vpy)]
 
     gpu_name = detect_nvidia_gpu()
-    install_cu118 = (force_cu118 or (gpu_name is not None and os_type in {"windows", "linux"})) and not force_cpu
+    install_cu126 = (force_cu126 or (gpu_name is not None and os_type in {"windows", "linux"})) and not force_cpu
 
-    print(f"[3/4] Cai dat PyTorch ({'CUDA 11.8' if install_cu118 else 'CPU'}) & thu vien du an...")
+    print(f"[3/4] Cai dat PyTorch ({'CUDA 12.6' if install_cu126 else 'CPU'}) & thu vien du an...")
     subprocess.run([*target_py, "-m", "pip", "install", "--upgrade", "pip"], env=env, check=False)
 
-    if install_cu118:
-        torch_cmd = [*target_py, "-m", "pip", "install", "--upgrade", "--force-reinstall", *PYTORCH_CU118_PKGS, "--index-url", PYTORCH_CU118_INDEX]
+    if install_cu126:
+        torch_cmd = [*target_py, "-m", "pip", "install", "--upgrade", "--force-reinstall", *PYTORCH_CU126_PKGS, "--index-url", PYTORCH_CU126_INDEX]
     elif os_type == "macos":
-        torch_cmd = [*target_py, "-m", "pip", "install", "--upgrade", "torch", "torchvision", "torchaudio"]
+        torch_cmd = [*target_py, "-m", "pip", "install", "--upgrade", *PYTORCH_CPU_PKGS]
     else:
-        torch_cmd = [*target_py, "-m", "pip", "install", "--upgrade", *PYTORCH_CU118_PKGS, "--index-url", PYTORCH_CPU_INDEX]
+        torch_cmd = [*target_py, "-m", "pip", "install", "--upgrade", *PYTORCH_CPU_PKGS, "--index-url", PYTORCH_CPU_INDEX]
 
     res = subprocess.run(torch_cmd, env=env)
     if res.returncode != 0:
@@ -323,22 +330,28 @@ def run_setup(
             print("[ERROR] Cai dat cac goi trong requirements.txt that bai!")
             raise SystemExit(res2.returncode)
 
+    print(f"[3/4] Cai lai {TORCHAO_PIN} (--no-deps) de chong xung dot voi litert-torch...")
+    res3 = subprocess.run([*target_py, "-m", "pip", "install", TORCHAO_PIN, "--no-deps"], env=env)
+    if res3.returncode != 0:
+        print(f"[ERROR] Cai dat {TORCHAO_PIN} (--no-deps) that bai!")
+        raise SystemExit(res3.returncode)
+
     print("[4/4] Kiem tra moi truong...")
-    subprocess.run(
-        [
-            *target_py,
-            "-c",
-            (
-                "import platform, torch, torchvision, ultralytics; "
-                "print('OS:', platform.system(), '| Python:', platform.python_version()); "
-                "print('PyTorch:', torch.__version__, '| CUDA:', torch.version.cuda, '| GPU Ready:', torch.cuda.is_available()); "
-                "print('GPU:', torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'CPU'); "
-                "print('Ultralytics:', ultralytics.__version__)"
-            ),
-        ],
-        env=env,
-        check=False,
+    check_code = (
+        "import platform, sys, torch, torchvision, ultralytics, fastapi, torchao\n"
+        "if sys.platform != 'win32':\n"
+        "    import litert_torch\n"
+        "    litert_status = 'OK'\n"
+        "else:\n"
+        "    litert_status = 'N/A (Windows - dung WSL2/Linux de xuat LiteRT)'\n"
+        "print('OS:', platform.system(), '| Python:', platform.python_version())\n"
+        "print('PyTorch:', torch.__version__, '| CUDA:', torch.version.cuda, '| GPU Ready:', torch.cuda.is_available())\n"
+        "print('GPU:', torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'CPU')\n"
+        "print('Ultralytics:', ultralytics.__version__, '| torchao:', torchao.__version__, '| litert_torch:', litert_status)\n"
     )
+    check_res = subprocess.run([*target_py, "-c", check_code], env=env, check=False)
+    if check_res.returncode != 0:
+        print("[WARN] Kiem tra moi truong phat hien loi import/cau hinh (xem thong bao phia tren).")
     return target_py
 
 
@@ -373,7 +386,13 @@ def main() -> None:
     parser.add_argument("--setup-only", action="store_true", help="Only setup environment and exit")
     parser.add_argument("--system", action="store_true", help="Use system Python instead of virtualenv")
     parser.add_argument("--cpu", action="store_true", help="Force CPU-only PyTorch during --setup")
-    parser.add_argument("--cu118", action="store_true", help="Force CUDA 11.8 PyTorch during --setup")
+    parser.add_argument(
+        "--cu126",
+        "--cu118",
+        dest="cu126",
+        action="store_true",
+        help="Force CUDA 12.6 PyTorch during --setup (--cu118 kept as compatibility alias)",
+    )
     parser.add_argument("--no-auto-setup", action="store_true", help="Do not auto-install when dependencies are missing")
     parser.add_argument("--check", action="store_true", help="Print detected OS/Python/CUDA info and exit")
     args = parser.parse_args()
@@ -401,7 +420,7 @@ def main() -> None:
 
     target_py: list[str]
     if args.setup or args.setup_only:
-        target_py = run_setup(os_type, args.system, args.cpu, args.cu118, env)
+        target_py = run_setup(os_type, args.system, args.cpu, args.cu126, env)
         if args.setup_only:
             print("[DONE] Cai dat hoan tat! Chay 'python run.py' (Windows) hoac 'python3 run.py' / './start_app.sh' (Linux).")
             return
@@ -409,7 +428,7 @@ def main() -> None:
         target_py = ready_py
     elif not args.no_auto_setup:
         print("[INFO] Chua thay du thu vien (uvicorn/fastapi/torch/ultralytics) — tu dong cai dat moi truong...")
-        target_py = run_setup(os_type, args.system, args.cpu, args.cu118, env)
+        target_py = run_setup(os_type, args.system, args.cpu, args.cu126, env)
     else:
         print("[ERROR] Thieu thu vien. Hay chay: python3 run.py --setup")
         raise SystemExit(1)

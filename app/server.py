@@ -29,7 +29,7 @@ from app.config import (
     TARGET_CUDA_VERSION,
     TARGET_PYTHON_VERSION,
     TRAINING_PRESETS,
-    build_cu118_install_command,
+    build_cu126_install_command,
     build_setup_command,
     configure_cuda_environment,
     ensure_directories,
@@ -42,7 +42,7 @@ from app.ws_manager import collect_system_telemetry, ws_manager
 
 
 def _parse_torch_cuda_tag(torch_version: str) -> str | None:
-    """Parse CUDA version string from PyTorch wheel version tag (e.g. '2.7.1+cu118' -> '11.8')."""
+    """Parse CUDA version string from PyTorch wheel version tag (e.g. '2.8.0+cu126' -> '12.6')."""
     m = re.search(r"\+cu(\d+)(\d)\b", torch_version)
     if m:
         return f"{m.group(1)}.{m.group(2)}"
@@ -67,7 +67,7 @@ def _probe_ml_stack() -> dict[str, Any]:
         "target_python": TARGET_PYTHON_VERSION,
         "python_version": platform.python_version(),
         "python_compatible": sys.version_info[:2] in {(3, 11), (3, 12)},
-        "cuda_install_cmd": build_cu118_install_command(sys.executable),
+        "cuda_install_cmd": build_cu126_install_command(sys.executable),
         "setup_cmd": build_setup_command(),
         "ultralytics_version": "not installed",
     }

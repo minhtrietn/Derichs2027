@@ -4,43 +4,46 @@
 
 ## Yêu cầu môi trường chuẩn
 - **Python**: `3.11.6` (`.python-version` / `requires-python = ">=3.11.6,<3.12"`)
-- **CUDA Toolkit**: `11.8` (`C:\Program Files\NVIDIA GPU Computing Toolkit\CUDA\v11.8`)
-- **PyTorch**: `torch==2.7.1+cu118`, `torchvision==0.22.1+cu118`, `torchaudio==2.7.1+cu118` *(phiên bản chính thức mới nhất của PyTorch hỗ trợ CUDA 11.8 trên Python 3.11; từ PyTorch 2.8 trở đi đã ngừng hỗ trợ CUDA 11.8)*
+- **CUDA Toolkit / Driver**: `CUDA 12.6` (tương thích WSL2 RTX 4060 / driver CUDA 13.x; `C:\Program Files\NVIDIA GPU Computing Toolkit\CUDA\v12.6` trên Windows hoặc `/usr/local/cuda-12.6` trên Linux)
+- **PyTorch**: `torch==2.8.0+cu126`, `torchvision==0.23.0+cu126`, `torchaudio==2.8.0+cu126` từ `https://download.pytorch.org/whl/cu126` *(khóa phiên bản để tương thích GPU WSL2 và nhánh xuất `litert-torch`)*
+- **Khóa phụ thuộc chống xung đột**:
+  - `typing-extensions>=4.14.0` *(tránh lỗi `ImportError: cannot import name 'Sentinel'` khi khởi chạy FastAPI/Pydantic)*
+  - `torchao==0.12.0` *(bắt buộc cài lại cuối cùng bằng `pip install torchao==0.12.0 --no-deps` sau khi cài `litert-torch` để tránh lỗi `ScalingType` do `torchao==0.18.0`; `run.py --setup` tự động thực hiện bước này)*
 
 ## Cách khởi chạy hợp nhất (Tự nhận diện Windows / Linux / macOS)
 
-Chỉ cần **1 bộ mã nguồn duy nhất** cho cả **Windows và Linux** — trình khởi chạy `run.py` sẽ tự nhận diện hệ điều hành, tự tách/chọn virtualenv tương thích (`.venv` hoặc `.venv_linux`/`.venv_win` nếu dùng chung thư mục giữa 2 hệ điều hành), tự cấu hình `CUDA_PATH` / `LD_LIBRARY_PATH`, tự cài thư viện nếu còn thiếu và khởi động server:
+Chỉ cần **1 bộ mã nguồn duy nhất** cho cả **Windows và Linux (WSL2)** — trình khởi chạy `run.py` sẽ tự nhận diện hệ điều hành, tự tách/chọn virtualenv tương thích (`.venv` hoặc `.venv_linux`/`.venv_win` nếu dùng chung thư mục giữa 2 hệ điều hành), tự cấu hình `CUDA_PATH` / `LD_LIBRARY_PATH`, tự cài thư viện + khóa `torchao==0.12.0 --no-deps` và khởi động server:
 
 ### Cách 1: Chạy trực tiếp `run.py` (dùng chung cho cả Windows & Linux)
 ```bash
 # Windows:
 python run.py
 
-# Linux / macOS:
+# Linux / WSL2 / macOS:
 python3 run.py
 ```
-- Cài / cập nhật lại môi trường (tự nhận GPU NVIDIA → CUDA 11.8, hoặc thêm `--cpu` nếu chỉ dùng CPU):
+- Cài / cập nhật lại môi trường (tự nhận GPU NVIDIA → CUDA 12.6, hỗ trợ cờ `--cu126` hoặc `--cpu` nếu chỉ dùng CPU):
 ```bash
-python3 run.py --setup        # Linux / macOS
+python3 run.py --setup        # Linux / WSL2 / macOS
 python run.py --setup         # Windows
 python3 run.py --check        # Kiểm tra OS, Python, venv, GPU/CUDA
 ```
 
 ### Cách 2: Chạy nhanh bằng script theo hệ điều hành (đều gọi `run.py`)
-- **Windows**: click đúp `start_app.bat` (hoặc `setup_env_cu118.bat` để chỉ cài môi trường).
-- **Linux**:
+- **Windows**: click đúp `start_app.bat` (hoặc `setup_env_cu126.bat` để chỉ cài môi trường).
+- **Linux / WSL2**:
 ```bash
 chmod +x start_app.sh
 ./start_app.sh                # Chạy app (tự cài môi trường nếu chưa có)
-./start_app.sh --setup        # Cài lại môi trường Python + PyTorch CUDA/CPU
+./start_app.sh --setup        # Cài lại môi trường Python + PyTorch CUDA 12.6/CPU + LiteRT
 ./start_app.sh --host 0.0.0.0 # Cho phép truy cập qua mạng LAN
 ```
 
 - Giao diện Web: `http://127.0.0.1:8000`
 - Kênh WebSocket: `ws://127.0.0.1:8000/ws`
-- Khi chạy trên Linux server không có màn hình (headless / SSH), `run.py` tự bật `--no-browser` và in địa chỉ truy cập.
+- Khi chạy trên Linux server không có màn hình (headless / SSH / WSL2), `run.py` tự bật `--no-browser` và in địa chỉ truy cập.
 
-### Cách 3: Dùng `uv` (tự động đọc `pyproject.toml` + index `cu118`)
+### Cách 3: Dùng `uv` (tự động đọc `pyproject.toml` + index `cu126`)
 ```bash
 uv sync --python 3.11.6
 ```
@@ -53,8 +56,11 @@ Preset mặc định **Small-Data (`small_shapes_default`)** tự động áp d�
 - **Tách Train/Val phân tầng** + **Nhân bản dữ liệu thông minh 3x riêng tập Train** (tuyệt đối không rò rỉ sang tập Val).
 - **Tăng cường hình học 3D**: `mosaic=1.0`, `close_mosaic=20`, `mixup=0.15`, `degrees=15°`, `shear=3°`, `perspective=0.0005`, `fliplr=0.5`, `flipud=0.15`, `hsv_v=0.45`, `hsv_s=0.6`, `erasing=0.2`.
 
-## Cài thêm thư viện cho các định dạng xuất tùy chọn
-- **ONNX**: `pip install onnx onnxslim onnxruntime` (nếu cần GPU CUDA 11.8: `pip install onnxruntime-gpu==1.18.1`, hoặc `onnxruntime-directml` trên Windows)
-- **LiteRT / TFLite (Android)**: `pip install ai-edge-litert tensorflow onnx2tf`
-- **NCNN (Android ARM / Raspberry Pi)**: `pip install ncnn pnnx`
-- **OpenVINO (Windows / Linux Intel CPU)**: `pip install openvino`
+## Thư viện xuất mô hình (Export Stack)
+- **Mặc định cài sẵn** (qua `requirements.txt` / `run.py --setup`):
+  - **ONNX**: `onnx>=1.16.0`, `onnxslim>=0.1.34`, `onnxruntime>=1.19.0` *(tùy chọn GPU CUDA 12.x: `pip install onnxruntime-gpu>=1.19.0`, hoặc `onnxruntime-directml` trên Windows)*
+  - **LiteRT / TFLite (Android)**: `ai-edge-litert`, `litert-torch` kèm `pip install torchao==0.12.0 --no-deps`
+- **Tùy chọn cài thêm khi cần**:
+  - **NCNN (Android ARM / Raspberry Pi)**: `pip install ncnn pnnx`
+  - **OpenVINO (Windows / Linux Intel CPU)**: `pip install openvino`
+  - **TensorFlow SavedModel / GraphDef (.pb)**: `pip install tensorflow onnx2tf sng4onnx onnx_graphsurgeon`
