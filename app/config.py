@@ -21,9 +21,13 @@ PRETRAINED_DIR = DATA_ROOT / "pretrained"
 
 # Target runtime profile
 TARGET_PYTHON_VERSION = "3.11.6"
-TARGET_CUDA_VERSION = "11.8"
-PYTORCH_CU118_PACKAGES = "torch==2.7.1 torchvision==0.22.1 torchaudio==2.7.1"
-PYTORCH_CU118_INDEX_URL = "https://download.pytorch.org/whl/cu118"
+TARGET_CUDA_VERSION = "12.6"
+PYTORCH_CU126_PACKAGES = "torch==2.8.0 torchvision==0.23.0 torchaudio==2.8.0"
+PYTORCH_CU126_INDEX_URL = "https://download.pytorch.org/whl/cu126"
+
+# Backward-compatible aliases (tránh lỗi nếu module khác còn import tên cũ)
+PYTORCH_CU118_PACKAGES = PYTORCH_CU126_PACKAGES
+PYTORCH_CU118_INDEX_URL = PYTORCH_CU126_INDEX_URL
 
 _DLL_DIR_HANDLES: list[Any] = []
 _CUDA_ENV_INFO: dict[str, Any] | None = None
@@ -46,32 +50,35 @@ def build_setup_command() -> str:
     return "python3 run.py --setup"
 
 
-def build_cu118_install_command(python_executable: str | None = None) -> str:
-    """Return the exact pip install command for PyTorch CUDA 11.8 on Python 3.11.6."""
+def build_cu126_install_command(python_executable: str | None = None) -> str:
+    """Return the exact pip install command for PyTorch CUDA 12.6 on Python 3.11.6."""
     py = python_executable or sys.executable or ("python" if os.name == "nt" else "python3")
     py_quoted = f'"{py}"' if " " in py else py
     return (
         f"{py_quoted} -m pip install --upgrade --force-reinstall "
-        f"{PYTORCH_CU118_PACKAGES} --index-url {PYTORCH_CU118_INDEX_URL}"
+        f"{PYTORCH_CU126_PACKAGES} --index-url {PYTORCH_CU126_INDEX_URL}"
     )
 
 
+build_cu118_install_command = build_cu126_install_command
+
+
 def _detect_cuda_toolkit() -> tuple[Path | None, str | None]:
-    """Locate local CUDA Toolkit (preferring CUDA 11.8) and infer its version."""
+    """Locate local CUDA Toolkit (preferring CUDA 12.6) and infer its version."""
     candidates: list[Path] = []
     if os.name == "nt":
-        for env_key in ("CUDA_PATH_V11_8", "CUDA_PATH"):
+        for env_key in ("CUDA_PATH_V12_6", "CUDA_PATH"):
             val = os.environ.get(env_key)
             if val:
                 candidates.append(Path(val))
         win_cuda_base = Path(r"C:\Program Files\NVIDIA GPU Computing Toolkit\CUDA")
-        candidates.append(win_cuda_base / "v11.8")
+        candidates.append(win_cuda_base / "v12.6")
         if win_cuda_base.is_dir():
             for child in sorted(win_cuda_base.iterdir(), reverse=True):
                 if child.is_dir():
                     candidates.append(child)
     else:
-        candidates.append(Path("/usr/local/cuda-11.8"))
+        candidates.append(Path("/usr/local/cuda-12.6"))
         for env_key in ("CUDA_HOME", "CUDA_PATH"):
             val = os.environ.get(env_key)
             if val:
@@ -1095,7 +1102,7 @@ EXPORT_FORMATS: list[dict[str, Any]] = [
         "platforms": ["Android (NNAPI/GPU)", "iOS", "Edge TPU / Embedded"],
         "precisions": ["fp32", "fp16", "int8"],
         "description": "Chuẩn TensorFlow Lite / Google LiteRT cho ứng dụng di động Android & thiết bị nhúng. Hỗ trợ lượng tử hóa FP16/INT8 cực nhẹ.",
-        "requires": ["tensorflow / ai-edge-litert"],
+        "requires": ["ai-edge-litert", "litert-torch"],
     },
     {
         "id": "ncnn",
