@@ -1,11 +1,15 @@
 # DERICH YOLO Studio — WebSocket Auto-Training Platform
-# Target runtime: Python 3.11.6 + CUDA 11.8 (PyTorch 2.7.1+cu118 + Ultralytics 8.4+)
---extra-index-url https://download.pytorch.org/whl/cu118
+# Target runtime: Python 3.11.6 + CUDA 12.6 (PyTorch 2.8.0+cu126 + Ultralytics 8.4+)
+--extra-index-url https://download.pytorch.org/whl/cu126
 
-# PyTorch stack (latest official release supporting CUDA 11.8 on Python 3.11)
-torch==2.7.1+cu118
-torchvision==0.22.1+cu118
-torchaudio==2.7.1+cu118
+# PyTorch stack (tương thích driver CUDA 12.6–13.x trên WSL2 và đủ mới cho litert-torch)
+torch==2.8.0+cu126
+torchvision==0.23.0+cu126
+torchaudio==2.8.0+cu126
+
+# Khóa phiên bản tránh xung đột import với FastAPI/Pydantic và LiteRT
+typing-extensions>=4.14.0
+torchao==0.12.0
 
 # Web server & real-time WebSocket stack
 fastapi>=0.115.0
@@ -22,11 +26,18 @@ PyYAML>=6.0.1
 psutil>=5.9.0
 scikit-learn>=1.4.0
 
+# Export stack (ONNX & LiteRT / TFLite)
+onnx>=1.16.0
+onnxslim>=0.1.34
+onnxruntime>=1.19.0
+ai-edge-litert
+litert-torch
+
 # Optional export accelerators (install as needed for target platforms):
-# onnx>=1.16.0
-# onnxslim>=0.1.34
-# onnxruntime>=1.19.0
-# onnxruntime-gpu==1.18.1  # Last onnxruntime-gpu wheel built for CUDA 11.8 (or use onnxruntime-directml on Windows)
+# onnxruntime-gpu>=1.19.0  # Hỗ trợ CUDA 12.x (hoặc dùng onnxruntime-directml trên Windows)
+# tensorflow               # Chỉ mở nếu muốn export qua nhánh onnx2tf
+# onnx2tf
+# sng4onnx
+# onnx_graphsurgeon
 # openvino>=2024.4.0
 # ncnn>=1.0.20240820
-# ai-edge-litert  # or tensorflow for TFLite/LiteRT export
